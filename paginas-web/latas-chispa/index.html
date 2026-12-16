@@ -429,7 +429,7 @@ footer strong{color:#fff}
   $(".s-line").addEventListener("touchend", e => {
     if (e.target.closest("#flavor-list")) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && activeFlavor >= 0) goFlavor(Math.max(0, Math.min(7, activeFlavor + (dx < 0 ? 1 : -1))));
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && activeFlavor >= 0) goFlavor(Math.max(0, Math.min(7, activeFlavor + (dx > 0 ? 1 : -1))));
   }, { passive: true });
   $("#flavor-list").addEventListener("click", e => { const b = e.target.closest("button"); if (b) goFlavor(Number(b.dataset.i)); });
 
@@ -700,6 +700,19 @@ footer strong{color:#fff}
     const y = lineSpan[0] + (lineSpan[1] - lineSpan[0]) * rowAt(i);
     if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else scrollTo({ top: y });
   };
+  // Al soltar el scroll a medio cambio de sabor, la fila se acomoda sola en el puesto más cercano
+  let snapT = 0;
+  const snapRow = () => {
+    if (demo || reduce || !lenis) return;
+    if (lenis.isScrolling) { snapT = setTimeout(snapRow, 120); return; }   // espera a que termine la inercia
+    const [a, b] = lineSpan, f = (scrollY - a) / (b - a);
+    if (f < ROW_P0 - .005 || f > ROW_P0 + 7 * ROW_D) return;
+    const k = Math.floor((f - ROW_P0) / ROW_D) + 1, g = f - (ROW_P0 + (k - 1) * ROW_D);   // paso k: de la lata k − 1 a la k
+    if (g >= ROW_D * .62 || k > 7) return;                                                  // ya está quieta en un puesto
+    const i = g > ROW_D * .31 ? k : k - 1, y = a + (b - a) * (i ? rowAt(i) - ROW_D * .15 : ROW_P0 - .01);
+    if (Math.abs(y - scrollY) > 3) lenis.scrollTo(y, { duration: .7 });
+  };
+  addEventListener("scroll", () => { clearTimeout(snapT); snapT = setTimeout(snapRow, 160); }, { passive: true });
   function buildDom() {
     rowTimes();
     const soft = !narrowNow() && !low;                 // el desenfoque de letras solo en PC
@@ -945,7 +958,7 @@ footer strong{color:#fff}
   const bg = { glow: 1, smoke: 0, dark: 0, frost: 0, tint: 0 };
   const look = { k: 0 }, lookPose = {};               // giro pedido por los botones del hero
   const cold = { k: 0 }, shade = { k: 1 };            // gotas y vapor en "Bien fría." y sombra bajo la lata del hero
-  const rowS = { k: 0, pos: 0, out: 0, hk: 1 };       // fila de sabores: llegada, sabor al centro, salida de las demás, cuánto sigue la lata del hero en la fila
+  const rowS = { k: 0, pos: 0, out: 0, hk: 1, sp: 0 };       // fila de sabores: llegada, sabor al centro, salida de las demás, cuánto sigue la lata del hero en la fila
   const ringS = { k: 0, a: 0 };                       // anillo final de las otras siete latas
   const spin = { k: 0 }, tabS = { k: 0 }, jet = { k: 0 };
   const introS = { y: 0, ry: 0 }, clubS = { y: 0, tab: 0 }, par = { x: 0, y: 0 };
@@ -967,6 +980,30 @@ footer strong{color:#fff}
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0 }));
   shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = -1; scene.add(shadow);
 
+  /* Luz bajo la lata activa de la fila: un círculo de brillo del color del sabor en el "piso" y un reflejo tenue de la lata */
+  const poolTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(.35, "rgba(255,255,255,.45)"); grd.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  const poolG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const lights = [];
+  const lightFor = i => {
+    if (lights[i]) return lights[i];
+    const c = cans[i], col = new THREE.Color(FLAVORS[i].body), hsl = {};
+    col.getHSL(hsl); col.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.max(.55, hsl.l));   // sabores oscuros (Café, Sin Azúcar) también brillan
+    const pool = new THREE.Mesh(poolG, new THREE.MeshBasicMaterial({ map: poolTex, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pool.renderOrder = -1; scene.add(pool);
+    let refl = null;
+    if (!low) {
+      refl = new THREE.Group();
+      const inner = c.inner.clone(true);
+      inner.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.depthWrite = false; m.material.opacity = 0; } });
+      refl.add(inner); refl.inner = inner; scene.add(refl);
+    }
+    return (lights[i] = { pool, refl });
+  };
   const setCamera = c => { camera.position.set(c.x, c.y, c.z); camera.lookAt(c.x * .6, c.y, 0); camera.updateMatrixWorld(); };
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -1017,7 +1054,7 @@ footer strong{color:#fff}
         if (look.k > .001) lerpPose(c.st, lookPose, look.k);
         const hk = rowS.k * rowS.hk;
         if (hk > .001) { Object.assign(q, p); lerpPose(q, rowPose(0, rowS.pos), hk); }
-        p.ry += spinA * spin.k + introS.ry + par.x; p.rx += par.y; p.y += introS.y + clubS.y;
+        p.ry += spinA * spin.k + introS.ry + par.x + rowS.sp * TAU;   // al llegar a la fila, la Original da una vuelta para presentarse p.rx += par.y; p.y += introS.y + clubS.y;
         setDim(c, 1 - hk * (1 - rowDim(0)));
       } else if (ringS.k > .001) {
         Object.assign(p, ringPose(i - 1, ringS.a + ringT));
@@ -1033,6 +1070,22 @@ footer strong{color:#fff}
       o.visible = p.y > -12 && p.y < 12;
       if (!reduce) { c.inner.position.y = Math.sin(t * 1.1 + c.seed) * .08; c.inner.rotation.z = Math.sin(t * .7 + c.seed) * .03; }
     });
+    // Luz y reflejo: solo la lata del centro (al cambiar, se apaga en la que sale y se enciende en la que entra)
+    if (cans.length === 8) for (let i = 0; i < 8; i++) {
+      const near = rowS.k > .001 && ringS.k < .001 ? Math.max(0, 1 - Math.abs(rowR(i, rowS.pos))) : 0;
+      const L = ease(near) * clamp01(rowS.k * 2 - 1) * (1 - clamp01(rowS.out * 3));
+      if (L < .005 && !lights[i]) continue;
+      const { pool, refl } = lightFor(i), o = cans[i].outer, s = o.scale.x, yf = o.position.y - 1.92 * s;
+      pool.visible = L > .005; if (refl) refl.visible = pool.visible;
+      if (!pool.visible) continue;
+      pool.material.opacity = .85 * L; pool.position.set(o.position.x, yf, o.position.z); pool.scale.set(4.2 * s, 1, 4.2 * s);
+      if (refl) {
+        refl.position.set(o.position.x, 2 * yf - o.position.y, o.position.z); refl.rotation.set(-o.rotation.x, o.rotation.y, -o.rotation.z); refl.scale.set(s, -s, s);
+        refl.inner.position.copy(cans[i].inner.position); refl.inner.rotation.copy(cans[i].inner.rotation);
+        const op = Math.round(.2 * L * 100) / 100;
+        if (refl.op !== op) { refl.op = op; refl.inner.traverse(m => { if (m.isMesh) m.material.opacity = op; }); }
+      }
+    }
     setCamera(cam);
     // Sabor al centro: lista resaltada, nombre grande y fondo del color del sabor
     setFlavor(rowS.k > .5 && rowS.out < .4 ? Math.round(rowS.pos) : -1);
@@ -1069,7 +1122,8 @@ footer strong{color:#fff}
     setOp(glowEl, bg.glow); setOp(smokeEl, bg.smoke); setOp(darkEl, bg.dark); setOp(frostEl, bg.frost); setOp(tintEl, bg.tint);   // solo toca el DOM si cambió
     renderer.render(scene, camera);
   }
-  const rowDim = i => .38 + .62 * Math.pow(Math.max(0, 1 - Math.abs(i - rowS.pos)), .8);
+  const rowR = (i, pos) => ((i - pos) % 8 + 12) % 8 - 4;            // distancia en la cinta circular de 8 puestos (−4…4)
+  const rowDim = i => .38 + .62 * Math.pow(Math.max(0, 1 - Math.abs(rowR(i, rowS.pos))), .8);
 
   // Club: la lata salta, se destapa con un "pssst" de burbujas y vuelve a cerrarse
   addEventListener("chispa:club", () => {
@@ -1145,11 +1199,12 @@ footer strong{color:#fff}
       const RY0 = FRONT + 2 * TAU + .45;
       // Fila: la lata del centro crece y gira; las demás se alejan y se oscurecen
       const SP = wide ? 2.3 : 2.05, RS = wide ? .62 : .6 * V, RYv = wide ? -.55 : -.3;
+      // Carrusel: cada paso corre la fila un puesto a la derecha; cada lata da una vuelta entera al cambiar de puesto
       rowPose = (i, pos) => {
-        const r = i - pos, a = Math.abs(r), near = Math.max(0, 1 - a);
-        if (a > 3.4) return { x: r * SP, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: RS };
-        const e = near * near * (3 - 2 * near);
-        return { x: r * SP, y: RYv + e * .25, z: -a * 1.8 + e * .9, rx: .08 * (1 - e), ry: RY0 - .45 * e - r * 1.1, rz: Math.max(-.2, Math.min(.2, r * .08)), s: RS * (1 + .25 * e) };
+        const r = rowR(i, pos), a = Math.abs(r), near = Math.max(0, 1 - a);
+        if (a > 3.4) return { x: -r * SP, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: RS };
+        const e = near * near * (3 - 2 * near), side = Math.max(-1, Math.min(1, r));
+        return { x: -r * SP, y: RYv + e * .25, z: -a * 1.8 + e * .9, rx: .08 * (1 - e), ry: RY0 - .45 * e + r * TAU + side * .55, rz: Math.max(-.2, Math.min(.2, -r * .08)), s: RS * (1 + .25 * e) * (1 - .06 * Math.min(a, 2)) };
       };
       const AX = Math.max(1, Math.min(1.35, innerWidth / innerHeight / .46));   // pantallas verticales más anchas que un celular: anillo más abierto
       ringPose = (j, a0) => {
@@ -1166,7 +1221,7 @@ footer strong{color:#fff}
       Object.assign(hero.st, POSE[0]);
       others.forEach(c => Object.assign(c.st, { x: 0, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: .6 }));
       Object.assign(cam, { x: 0, y: 0, z: 14 }); Object.assign(bg, { glow: 1, smoke: 0, dark: 0, frost: 0, tint: 0 }); pod.o = 0;
-      Object.assign(rowS, { k: 0, pos: 0, out: 0, hk: 1 }); Object.assign(ringS, { k: 0, a: 0 });
+      Object.assign(rowS, { k: 0, pos: 0, out: 0, hk: 1, sp: 0 }); Object.assign(ringS, { k: 0, a: 0 });
       look.k = 0; cold.k = 0; shade.k = 1; spin.k = 0; tabS.k = 0; jet.k = 0;
 
       const ft = (tl, target, from, to, at = 0, d = 1, ease) => tl.fromTo(target, { ...from }, { ...to, duration: d, immediateRender: false, ...(ease ? { ease } : {}) }, at);
@@ -1193,6 +1248,7 @@ footer strong{color:#fff}
       ft(t3, shade, { k: 1 }, { k: 0 }, 0, .12);
       ft(t3, cam, { x: 0, y: 0, z: 14 }, { x: 0, y: 0, z: camZ }, 0, .28, "power1.inOut");
       ft(t3, rowS, { k: 0 }, { k: 1 }, .02, ROW_IN + .04, "power2.inOut");
+      ft(t3, rowS, { sp: 0 }, { sp: 1 }, Math.max(.04, ROW_IN - .1), .15, "power2.inOut");
       for (let i = 1; i < 8; i++) ft(t3, rowS, { pos: i - 1 }, { pos: i }, ROW_P0 + (i - 1) * ROW_D, ROW_D * .62, "power2.inOut");
 
       // 4. Preguntas: las otras latas suben y se van; la del hero queda chica en una esquina, girando despacio
