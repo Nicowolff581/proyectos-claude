@@ -7,7 +7,11 @@
 <meta name="description" content="Proyecto de práctica: una lata de cola en 3D que gira con el scroll, ocho sabores en fila y preguntas frecuentes. No es un sitio oficial.">
 <meta name="theme-color" content="#0c0a0a">
 <script>/* La intro completa se ve una vez por sesión (no con "menos movimiento" ni si la página abre más abajo) */
-try { if (!sessionStorage.getItem("chispa-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) document.documentElement.classList.add("intro-on"); } catch (e) {}</script>
+try {
+  var q = location.search, h = document.documentElement;
+  if (/[?&]demo=1/.test(q)) { h.classList.add("demo", "intro-on"); if (/[?&]vertical=1/.test(q)) h.classList.add("vertical"); }   /* modo demo para grabar: intro siempre */
+  else if (!sessionStorage.getItem("chispa-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) h.classList.add("intro-on");
+} catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Yellowtail&display=swap" rel="stylesheet">
@@ -81,7 +85,7 @@ html.has-cursor,html.has-cursor a,html.has-cursor button,html.has-cursor summary
 .menu.open a{opacity:1;transform:none}
 .menu.open a:nth-child(2){transition-delay:.06s}.menu.open a:nth-child(3){transition-delay:.12s}.menu.open a:nth-child(4){transition-delay:.18s}
 body.menu-open{overflow:hidden}
-@media (max-width:700px){.top nav{display:none}.top{grid-template-columns:auto 1fr auto}.brand{grid-column:1;text-align:left}.menu-btn{display:grid}}
+@media (max-width:700px),(max-aspect-ratio:3/4){.top nav{display:none}.top{grid-template-columns:auto 1fr auto}.brand{grid-column:1;text-align:left}.menu-btn{display:grid}}
 
 main{position:relative}
 section{position:relative}
@@ -119,7 +123,7 @@ section{position:relative}
 .w > span{display:inline-block}
 /* Tarjeta de vidrio cuando el dato se abre con un botón */
 .feat-panel.peek .feat.on{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:20px 22px;margin:-20px -22px}
-@media (max-width:700px){
+@media (max-width:700px),(max-aspect-ratio:3/4){
   .feat-panel{top:auto;bottom:88px;transform:none;width:auto;right:var(--m)}
   .feat{top:auto;bottom:0;transform:translateY(12px)}
   .feat.on{transform:none}
@@ -150,8 +154,18 @@ section{position:relative}
 .fname .fw{grid-area:1/1;display:block;overflow:hidden;padding:.06em .1em;white-space:nowrap;font-size:clamp(2.6rem,8.5vw,9rem);opacity:.92}
 .fname .fc{display:inline-block}
 .fname{visibility:hidden;opacity:0}
-@media (max-width:700px){.s-line{height:380vh;height:380svh}}
-@media (max-width:700px){.top.solid,.feat-panel.peek .feat.on{-webkit-backdrop-filter:none;backdrop-filter:none}.top.solid{background:rgba(20,6,8,.86)}.feat-panel.peek .feat.on{background:rgba(48,8,14,.82)}.grain{display:none}}
+/* Modo demo (?demo=1): sin cursor, sin barras de scroll ni aviso de práctica; firma al final */
+html.demo{scrollbar-width:none}html.demo::-webkit-scrollbar{display:none}
+html.demo,html.demo *{cursor:none!important}
+html.demo .feat[data-i="0"] .k{display:none}
+.demo-veil{position:fixed;inset:0;z-index:90;background:#000;opacity:0;visibility:hidden;pointer-events:none}
+.sig{position:fixed;right:24px;bottom:24px;z-index:95;background:#000;color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:.9375rem;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none}
+.sig b{color:#D4AF37;font-weight:800;margin-left:2px}
+html.vertical{font-size:140%}
+html.vertical .feat-panel{bottom:24vh}
+html.vertical .sig{right:50%;transform:translateX(50%);bottom:5vh;white-space:nowrap}
+@media (max-width:700px),(max-aspect-ratio:3/4){.s-line{height:380vh;height:380svh}}
+@media (max-width:700px),(max-aspect-ratio:3/4){.top.solid,.feat-panel.peek .feat.on{-webkit-backdrop-filter:none;backdrop-filter:none}.top.solid{background:rgba(20,6,8,.86)}.feat-panel.peek .feat.on{background:rgba(48,8,14,.82)}.grain{display:none}}
 html.low .top.solid,html.low .feat-panel.peek .feat.on{-webkit-backdrop-filter:none;backdrop-filter:none}html.low .top.solid{background:rgba(20,6,8,.86)}html.low .grain{display:none}
 .line-head{position:absolute;left:var(--m);top:calc(var(--header-h) + 20px);z-index:3}
 .line-head h2{font-weight:900;font-style:italic;font-stretch:125%;text-transform:uppercase;font-size:clamp(1.8rem,1rem + 2.4vw,3rem);line-height:.9;margin:0 0 8px}
@@ -208,7 +222,7 @@ footer strong{color:#fff}
 .fb-row{left:50%;top:54%;transform:translate(-50%,-50%);width:min(1100px,96vw)}
 .fb-final{left:50%;top:60%;transform:translate(-50%,-50%);height:min(50svh,420px);width:auto}
 .no-gl .s-line .stick,.no-gl .s-final .stick,.no-gl .s-faq,.no-gl .s-club{background:var(--night)}
-@media (max-width:700px){.fb-hero{right:50%;transform:translate(50%,-62%) rotate(-6deg);height:48svh}}
+@media (max-width:700px),(max-aspect-ratio:3/4){.fb-hero{right:50%;transform:translate(50%,-62%) rotate(-6deg);height:48svh}}
 </style>
 </head>
 <body>
@@ -322,7 +336,7 @@ footer strong{color:#fff}
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Teléfono o equipo lento (menos de 4 núcleos o menos de 4 GB): baja la calidad sola. ?low=1 lo fuerza para probar.
   const low = /[?&]low=1/.test(location.search) || (navigator.hardwareConcurrency || 8) < 4 || (navigator.deviceMemory || 8) < 4;
-  const narrowNow = () => innerWidth <= 700;
+  const narrowNow = () => innerWidth <= 700 || innerWidth / innerHeight <= .75;
   const root = document.documentElement;
   const TAU = Math.PI * 2;
 
@@ -377,8 +391,8 @@ footer strong{color:#fff}
   const roll = (i, dir) => {
     if (!window.gsap) return;
     const prev = activeFlavor;
-    if (prev >= 0) gsap.to(fWords[prev], { yPercent: -150 * dir, duration: .5, stagger: .025, ease: "power3.in", overwrite: true });
-    if (i >= 0) gsap.fromTo(fWords[i], { yPercent: 150 * dir }, { yPercent: 0, duration: reduce ? .01 : .7, stagger: reduce ? 0 : .035, ease: "power3.out", overwrite: true, delay: prev >= 0 && !reduce ? .12 : 0 });
+    if (prev >= 0) gsap.to(fWords[prev], { yPercent: -150 * dir, duration: .25, stagger: .01, ease: "power3.in", overwrite: true });
+    if (i >= 0) gsap.fromTo(fWords[i], { yPercent: 150 * dir }, { yPercent: 0, duration: reduce ? .01 : .45, stagger: reduce ? 0 : .02, ease: "power3.out", overwrite: true, delay: prev >= 0 && !reduce ? .06 : 0 });
   };
   const setFlavor = i => {
     if (i === activeFlavor) return;
@@ -444,7 +458,8 @@ footer strong{color:#fff}
   if (!window.gsap || !window.ScrollTrigger) { endIntroNow(); noGL(); return; }
   gsap.registerPlugin(ScrollTrigger);
   if (low) root.classList.add("low");
-  const fine = matchMedia("(pointer: fine)").matches && !reduce;   // mouse de verdad: cursor propio, imán y paralaje
+  const demo = root.classList.contains("demo"), vertical = root.classList.contains("vertical");
+  const fine = matchMedia("(pointer: fine)").matches && !reduce && !demo;   // mouse de verdad: cursor propio, imán y paralaje
 
   /* ---------- Grano de película: ruido dibujado una vez, casi invisible ---------- */
   (() => {
@@ -502,13 +517,19 @@ footer strong{color:#fff}
   };
   const progress = { v: 0 };
   const setProgress = v => { if (v > progress.v) { progress.v = v; gsap.to(".intro-bar i", { scaleX: v, duration: .4, ease: "power2.out", overwrite: true }); } };
-  if (introOn) {
+  let liftCan = () => {}, introBusy = false;
+  const runIntro = () => new Promise(done => {
+    introBusy = true;
+    root.classList.add("intro-on");
     if (lenis) lenis.stop();
     gsap.set(heroWords, { yPercent: 110 }); gsap.set(heroRest, { autoAlpha: 0 });
+    gsap.set([".intro", ".intro canvas", ".intro svg", ".intro-bar"], { autoAlpha: 1 }); gsap.set(".intro-flash", { opacity: 0 });
+    gsap.set(".intro text", { strokeDashoffset: 1400, fillOpacity: 0, strokeOpacity: 1 });
+    progress.v = 0; gsap.set(".intro-bar i", { scaleX: 0 });
+    liftCan();                                         // en una repetición, la lata vuelve arriba para caer otra vez
     const ic = $(".intro canvas"), g = ic.getContext("2d"), dpr = Math.min(devicePixelRatio, 2);
-    const fitIc = () => { ic.width = innerWidth * dpr; ic.height = innerHeight * dpr; };
-    fitIc();
-    const N = low ? 40 : innerWidth < 700 ? 60 : 150;
+    ic.width = innerWidth * dpr; ic.height = innerHeight * dpr;
+    const N = low ? 40 : narrowNow() ? 60 : 150;
     const bubbles = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random() * 1.2, r: 1 + Math.random() * 4.5, v: .08 + Math.random() * .22, w: Math.random() * 6 }));
     let live = true, last = performance.now();
     const draw = now => {
@@ -537,9 +558,46 @@ footer strong{color:#fff}
         .to(".intro-flash", { opacity: 0, duration: .4, ease: "power2.out" })
         .to(".intro", { autoAlpha: 0, duration: .55, ease: "power2.inOut" }, "<")
         .call(() => { dropCan(); revealHero(.15); }, null, "<.05")
-        .call(() => { live = false; endIntroNow(); if (lenis) lenis.start(); ScrollTrigger.refresh(); });
+        .call(() => { live = false; endIntroNow(); if (lenis && !demo) lenis.start(); ScrollTrigger.refresh(); introBusy = false; done(); });
     });
-  } else revealHero(.3);
+  });
+
+  /* ---------- Modo demo: recorrido de cámara de unos 18 s para grabar el reel ----------
+     intro (2,5 s) → giro en el hero (3 s) → "Bien fría." de cerca (3 s) → los 8 sabores (5 s) → salto a "Destápala." (4,5 s) → firma.
+     Espacio pausa o sigue; R vuelve a empezar desde arriba con la intro. */
+  let demoTl = null;
+  const scrollNow = y => { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); ScrollTrigger.update(); };
+  const settle = () => ScrollTrigger.getAll().forEach(st => { const tw = st.getTween && st.getTween(); if (tw) tw.progress(1); });
+  function startDemo() {
+    if (!marks) return;
+    const { H, S, L, FI } = marks, at = ([a, b], f) => a + (b - a) * f;
+    const veil = $(".demo-veil"), pos = { y: scrollY };
+    demoTl = gsap.timeline({ onUpdate: () => scrollNow(pos.y) })
+      .to(pos, { y: at(H, .93), duration: 3, ease: "power1.inOut" })
+      .to(pos, { y: at(S, .9), duration: 3, ease: "power2.inOut" })
+      .to(pos, { y: at(L, .97), duration: 5, ease: "sine.inOut" })
+      .to(veil, { autoAlpha: 1, duration: .25, ease: "power1.in" })
+      .call(() => { pos.y = at(FI, .4); scrollNow(pos.y); settle(); })   // salto directo: la escena llega ya armada detrás del negro
+      .to(veil, { autoAlpha: 0, duration: .4, ease: "power1.out" })
+      .to(pos, { y: FI[1], duration: 4.25, ease: "power1.inOut" }, "<")
+      .to(".sig", { autoAlpha: 1, duration: .9, ease: "power2.out" }, "-=.9");
+  }
+  const restartDemo = () => {
+    if (introBusy) return;
+    if (demoTl) demoTl.kill();
+    gsap.set([".sig", ".demo-veil"], { autoAlpha: 0 });
+    scrollNow(0); settle();
+    runIntro().then(startDemo);
+  };
+  if (demo) {
+    document.body.insertAdjacentHTML("beforeend", '<div class="demo-veil" aria-hidden="true"></div><p class="sig">Diseño web por Inphinito <b>φ</b></p>');
+    addEventListener("keydown", e => {
+      if (e.code === "Space") { e.preventDefault(); if (demoTl && !introBusy) demoTl.paused(!demoTl.paused()); }
+      else if (e.key === "r" || e.key === "R") restartDemo();
+    });
+  }
+  if (introOn) runIntro().then(() => { if (demo) setTimeout(startDemo, 150); });
+  else revealHero(.3);
 
   // Enlaces internos: Lenis los recorre suave y respeta el margen de cada sección
   document.addEventListener("click", e => {
@@ -594,7 +652,7 @@ footer strong{color:#fff}
     ROW_IN = Math.min(.3, innerHeight / $(".s-line").offsetHeight); ROW_P0 = ROW_IN + .09; ROW_D = (.97 - ROW_P0) / 7;
   };
   const rowAt = i => i ? ROW_P0 + (i - 1) * ROW_D + ROW_D * .8 : ROW_P0 - .01;
-  let lineSpan = [0, 1];
+  let lineSpan = [0, 1], marks = null;
   goFlavor = i => {
     const y = lineSpan[0] + (lineSpan[1] - lineSpan[0]) * rowAt(i);
     if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else scrollTo({ top: y });
@@ -629,7 +687,7 @@ footer strong{color:#fff}
       scrollTrigger: { trigger: "#faq-t", start: "top 85%", toggleActions: "play none none reverse" } });
     // Poses quietas para "menos movimiento": cada dato del hero, el eslogan, cada sabor, las preguntas y el final
     const H = span(".s-features", "top top"), S = span(".s-slogan"), L = span(".s-line"), Q = span(".s-faq", "top bottom", .2), FI = span(".s-final");
-    lineSpan = L;
+    lineSpan = L; marks = { H, S, L, FI };
     const at = ([a, b], f) => a + (b - a) * f;
     rests.length = 0;
     const featAt = i => at(H, i / 5 * FEAT_END);      // donde cambia el texto del dato
@@ -965,9 +1023,10 @@ footer strong{color:#fff}
   Promise.all([document.fonts.load('300px "Yellowtail"'), document.fonts.load('800 40px "Archivo"'), document.fonts.load('italic 900 40px "Archivo"')]).catch(() => {}).then(() => {
     cans = FLAVORS.map((f, i) => makeCan(f, i));
     build();
+    liftCan = () => { if (!reduce) Object.assign(introS, { y: 9, ry: -5 }); };
     if (root.classList.contains("intro-on")) {
       // La lata espera arriba, fuera del cuadro, hasta que termina la intro
-      Object.assign(introS, { y: 9, ry: -5 });
+      liftCan();
       dropCan = () => {
         gsap.to(introS, { y: 0, duration: 1.6, ease: "elastic.out(1, .42)" });
         gsap.to(introS, { ry: 0, duration: 1.3, ease: "power3.out" });
@@ -991,14 +1050,15 @@ footer strong{color:#fff}
   /* ---------- Coreografía por secciones ---------- */
   function build() {
     mm = gsap.matchMedia();
-    mm.add({ wide: "(min-width: 701px)", narrow: "(max-width: 700px)" }, ctx => {
+    mm.add({ wide: "(min-width: 701px) and (min-aspect-ratio: 3001/4000)", narrow: "(max-width: 700px), (max-aspect-ratio: 3/4)" }, ctx => {
       const wide = ctx.conditions.wide;
       rowTimes();
       const hero = cans[0], others = cans.slice(1);
 
       // El nombre queda de frente con ry = 0 (más 2π por vuelta); el reverso, con ry = π.
       const FRONT = -.1, BACK = FRONT + Math.PI;
-      const hx = wide ? 1.35 : 0, hy = wide ? -.25 : .35, hs = wide ? 1.2 : .78;
+      const V = vertical && !wide ? 1.22 : 1;            // reel vertical: lata más grande y centrada
+      const hx = wide ? 1.35 : 0, hy = wide ? -.25 : .35, hs = wide ? 1.2 : .78 * V;
       const POSE = [
         { x: hx, y: hy, z: 0, rx: .12, ry: FRONT + .1, rz: -.14, s: hs },              // La chispa de siempre: el nombre
         { x: hx - .1, y: hy, z: .7, rx: .04, ry: BACK, rz: -.05, s: hs },              // Siete especias: reverso de frente
@@ -1006,23 +1066,24 @@ footer strong{color:#fff}
         { x: hx - .1, y: hy, z: .7, rx: .04, ry: BACK + TAU, rz: -.05, s: hs },        // Cafeína: reverso otra vez
         { x: hx, y: hy, z: .2, rx: .1, ry: FRONT + 2 * TAU + .05, rz: .1, s: hs }      // 3 °C: vuelve el nombre
       ];
-      const C = { x: 0, y: wide ? .1 : .35, z: 0, rx: .05, ry: FRONT + 2 * TAU + .1, rz: .1, s: wide ? 1.05 : .62 };
+      const C = { x: 0, y: wide ? .1 : .35, z: 0, rx: .05, ry: FRONT + 2 * TAU + .1, rz: .1, s: wide ? 1.05 : .62 * V };
       const CN = { ...C, y: C.y + .3, z: wide ? 1.1 : .8, rx: .02, rz: .06, ry: C.ry + .15 };                 // "Bien fría.": la lata se acerca
       const RY0 = FRONT + 2 * TAU + .45;
       // Fila: la lata del centro crece y gira; las demás se alejan y se oscurecen
-      const SP = wide ? 2.3 : 1.55, RS = wide ? .62 : .46, RYv = wide ? -.55 : -.2;
+      const SP = wide ? 2.3 : 1.55, RS = wide ? .62 : .46 * V, RYv = wide ? -.55 : -.2;
       rowPose = (i, pos) => {
         const r = i - pos, a = Math.abs(r), near = Math.max(0, 1 - a);
         if (a > 3.4) return { x: r * SP, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: RS };
         return { x: r * SP, y: RYv, z: -a * 1.8 + near * .5, rx: .08, ry: RY0 - r * 1.1, rz: Math.max(-.2, Math.min(.2, r * .08)), s: RS * (1 + .3 * near) };
       };
+      const AX = Math.max(1, Math.min(1.35, innerWidth / innerHeight / .46));   // pantallas verticales más anchas que un celular: anillo más abierto
       ringPose = (j, a0) => {
         const a = (j / others.length) * TAU + .4 + a0;
         return wide ? { x: Math.cos(a) * 4.3, y: Math.sin(a) * 1.25 - .35, z: -2.5 - Math.sin(a) * 1.2, rx: .2 * Math.sin(a), ry: a * 2, rz: .5 * Math.cos(a), s: .58 }
-          : { x: Math.cos(a) * 1.5, y: Math.sin(a) * 2.1 - .25, z: -4.2 - Math.sin(a) * .8, rx: .2 * Math.sin(a), ry: a * 2, rz: .4 * Math.cos(a), s: .34 };   // celular: anillo alto y más atrás
+          : { x: Math.cos(a) * 1.5 * AX, y: Math.sin(a) * 2.1 - .25, z: -4.2 - Math.sin(a) * .8, rx: .2 * Math.sin(a), ry: a * 2, rz: .4 * Math.cos(a), s: .34 };   // celular: anillo alto y más atrás
       };
       const CORNER = wide ? { x: -4.2, y: -2.3, z: 1, rx: .12, ry: RY0, rz: .1, s: .42 } : { x: 1.02, y: -3.05, z: 1, rx: .12, ry: RY0, rz: .1, s: .2 };
-      const F = { x: 0, y: wide ? -.75 : -.45, z: 1, rx: .04, ry: RY0 + TAU, rz: 0, s: wide ? .92 : .58 };
+      const F = { x: 0, y: wide ? -.75 : -.45, z: 1, rx: .04, ry: RY0 + TAU, rz: 0, s: wide ? .92 : .58 * (V > 1 ? 1.08 : 1) };
       podium.scale.setScalar(wide ? 1 : .62); podium.position.y = F.y - 1.85 * F.s;   // el podio va justo bajo la lata
       const camZ = wide ? 12 : 13;
       heroEnd = span(".s-features", "top top")[1];
