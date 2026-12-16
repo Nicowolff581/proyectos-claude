@@ -10,7 +10,7 @@
 try {
   var q = location.search, h = document.documentElement;
   if (/[?&]demo=1/.test(q)) { h.classList.add("demo", "intro-on"); history.scrollRestoration = "manual"; scrollTo(0, 0); if (/[?&]vertical=1/.test(q)) h.classList.add("vertical"); }   /* modo demo para grabar: intro siempre */
-  else if (!sessionStorage.getItem("chispa-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) h.classList.add("intro-on");
+  else if (!sessionStorage.getItem("chispa-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]quieto=1/.test(location.search) && !location.hash) h.classList.add("intro-on");
 } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -225,7 +225,7 @@ html.low .top.solid,html.low .feat{-webkit-backdrop-filter:none;backdrop-filter:
 footer{position:relative;z-index:3;padding:40px var(--m) 48px;background:var(--night);display:grid;gap:10px;font-size:.875rem;color:var(--muted)}
 footer strong{color:#fff}
 
-@media (prefers-reduced-motion:reduce){.feat,.feat.on,.flavors li,.menu,.menu a{transition:none}.grain,.hint svg{animation:none}}
+.quieto .feat,.quieto .feat.on,.quieto .flavors li,.quieto .menu,.quieto .menu a{transition:none}.quieto .grain,.quieto .hint svg{animation:none}
 
 /* Respaldo sin WebGL: una imagen fija de las latas en cada escenario */
 .fb{display:none;position:absolute;z-index:2;pointer-events:none;height:auto}
@@ -350,7 +350,11 @@ footer strong{color:#fff}
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // "Reducir movimiento" del sistema: se quitan los adornos automáticos (intro, paralaje, cursor), pero la lata sigue
+  // girando y la fila se mueve con el scroll. La versión del todo quieta, sin animaciones de scroll, es ?quieto=1.
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = /[?&]quieto=1/.test(location.search);
+  if (reduce) document.documentElement.classList.add("quieto");
   // Teléfono o equipo lento (menos de 4 núcleos o menos de 4 GB): baja la calidad sola. ?low=1 lo fuerza para probar.
   const low = /[?&]low=1/.test(location.search) || (navigator.hardwareConcurrency || 8) < 4 || (navigator.deviceMemory || 8) < 4;
   const narrowNow = () => innerWidth <= 700 || innerWidth / innerHeight <= .75;
@@ -493,7 +497,7 @@ footer strong{color:#fff}
   gsap.registerPlugin(ScrollTrigger);
   if (low) root.classList.add("low");
   const demo = root.classList.contains("demo"), vertical = root.classList.contains("vertical");
-  const fine = matchMedia("(pointer: fine)").matches && !reduce && !demo;   // mouse de verdad: cursor propio, imán y paralaje
+  const fine = matchMedia("(pointer: fine)").matches && !reduce && !calm && !demo;   // mouse de verdad: cursor propio, imán y paralaje
 
   /* ---------- Grano de película: ruido dibujado una vez, casi invisible ---------- */
   (() => {
