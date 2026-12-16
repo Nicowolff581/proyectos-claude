@@ -19,6 +19,9 @@
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
 body{margin:0;background:var(--night);color:var(--ink);font:400 1.0625rem/1.55 var(--display);font-stretch:100%;-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}
@@ -251,16 +254,19 @@ footer strong{color:#fff}
   <p>Latas modeladas en el navegador con Three.js; animación con GSAP y ScrollTrigger. Dato de cafeína tomado de información pública sobre bebidas cola.</p>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
-<script>
-(() => {
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script type="module">
+(async () => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const root = document.documentElement;
   const TAU = Math.PI * 2;
+
+  let lenis = null;                                   // scroll suave (se crea más abajo si hay GSAP y no se pidió menos movimiento)
 
   /* ---------- Barra superior: alto real, fondo de vidrio y menú en celular ---------- */
   const topBar = $(".top");
@@ -274,6 +280,7 @@ footer strong{color:#fff}
     menuBtn.setAttribute("aria-expanded", String(open));
     menuBtn.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
     menu.classList.toggle("open", open); document.body.classList.toggle("menu-open", open);
+    if (lenis) open ? lenis.stop() : lenis.start();
     if (open) setTimeout(() => menu.querySelector("a").focus({ preventScroll: true }), 50);
   };
   menuBtn.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
@@ -345,6 +352,24 @@ footer strong{color:#fff}
   if (!window.gsap || !window.ScrollTrigger) { noGL(); return; }
   gsap.registerPlugin(ScrollTrigger);
 
+  /* ---------- Scroll suave con Lenis, movido por el mismo reloj de GSAP ---------- */
+  if (!reduce && window.Lenis) {
+    lenis = new Lenis({ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  // Enlaces internos: Lenis los recorre suave y respeta el margen de cada sección
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a || a.getAttribute("href").length < 2) return;
+    const el = document.querySelector(a.getAttribute("href")); if (!el) return;
+    e.preventDefault();
+    const off = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    if (lenis) lenis.scrollTo(el, { offset: -off, duration: 1.6 });
+    else scrollTo({ top: el.getBoundingClientRect().top + scrollY - off });
+    history.replaceState(null, "", a.getAttribute("href"));
+  });
+
   /* ---------- Línea de tiempo maestra ----------
      Todo lo que se mueve con el scroll vive en UNA línea de tiempo cuyo tiempo son píxeles de scroll.
      Así, si saltas de una sección a otra (menú, enlaces), los estados se aplican en orden y nunca se pisan. */
@@ -357,11 +382,23 @@ footer strong{color:#fff}
     return [a, Math.max(a + 1, b)];
   };
   const seg = () => { const tl = gsap.timeline({ defaults: { ease: "none" } }); tl.set({}, {}, 1); return tl; };
-  const masterOf = (parts, scrub) => {
+  // Con "menos movimiento" no hay scrub: cada sección tiene una pose quieta (rests) y se cambia con un fundido corto.
+  const masters = {}, rests = [];
+  // Cada pose quieta es [desde qué scroll aplica, qué momento de la animación muestra]
+  const restAt = y => { let r = 0; for (const [from, time] of rests) if (from <= y + 2) r = time; return r; };
+  const applyRest = first => Object.values(masters).forEach(m => {
+    const r = restAt(scrollY); if (m._rest === r) return; m._rest = r;
+    if (m._fade && !first) gsap.timeline().to(m._fade, { opacity: 0, duration: .15 }).call(() => m.time(r)).to(m._fade, { opacity: 1, duration: .2 });
+    else m.time(r);
+  });
+  if (reduce) addEventListener("scroll", () => applyRest(false), { passive: true });
+  const masterOf = (key, parts, scrub, fade) => {
     const m = gsap.timeline({ defaults: { ease: "none" }, paused: true });
     parts.forEach(([tl, [a, b]]) => m.add(tl.totalDuration(b - a), a));
     m.set({}, {}, ScrollTrigger.maxScroll(window));
-    ScrollTrigger.create({ start: 0, end: () => ScrollTrigger.maxScroll(window), animation: m, scrub });
+    masters[key] = m;
+    if (reduce) { m._fade = fade; applyRest(true); }
+    else ScrollTrigger.create({ start: 0, end: () => ScrollTrigger.maxScroll(window), animation: m, scrub });
     return m;
   };
 
@@ -384,7 +421,15 @@ footer strong{color:#fff}
     faq.to([".line-head", ".flavors"], { autoAlpha: 0, duration: 1 }, 0);
     const fin = seg();
     fin.fromTo(".final-text", { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .12 }, .3);
-    return masterOf([[hero, span(".s-features", "top top")], [slogan, span(".s-slogan")], [line, span(".s-line")], [faq, span(".s-faq", "top bottom", .65)], [fin, span(".s-final")]], true);
+    // Poses quietas para "menos movimiento": cada dato del hero, el eslogan, la fila, las preguntas y el final
+    const H = span(".s-features", "top top"), S = span(".s-slogan"), L = span(".s-line"), Q = span(".s-faq", "top bottom", .2), FI = span(".s-final");
+    const at = ([a, b], f) => a + (b - a) * f;
+    rests.length = 0;
+    const featAt = i => at(H, i / 5 * FEAT_END);      // donde cambia el texto del dato
+    rests.push(...[0, 1, 2, 3, 4].map(i => [featAt(i), i ? at(H, i / 5 * FEAT_END + .07) : 0]),
+      [at(S, .36), at(S, .9)], [at(L, .29), at(L, .335)], [at(L, .65), at(L, .995)],
+      [at(Q, .25), Q[1]], [at(FI, .42), at(FI, .95)]);
+    return masterOf("dom", [[hero, H], [slogan, S], [line, L], [faq, span(".s-faq", "top bottom", .65)], [fin, FI]], true);
   }
   let domCtx = gsap.context(buildDom), domW = innerWidth;
   const rebuildDom = () => { domCtx.revert(); domCtx = gsap.context(buildDom); ScrollTrigger.refresh(); };
@@ -396,14 +441,17 @@ footer strong{color:#fff}
 
   /* ---------- Escena 3D (con respaldo si no hay WebGL) ---------- */
   const hasGL = (() => { try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } })();
-  if (!window.THREE || !hasGL) { noGL(); return; }
+  if (!hasGL) { noGL(); return; }
+  const THREE = await import("three").catch(() => null);      // si el CDN falla, queda la imagen de respaldo
+  if (!THREE) { noGL(); return; }
+  THREE.ColorManagement.enabled = false;              // los colores de la lata se leen igual que en la versión anterior
   const canvas = $("#gl");
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); }
   catch (e) { noGL(); return; }
   canvas.addEventListener("webglcontextlost", noGL);
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.5 : 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
@@ -419,15 +467,17 @@ footer strong{color:#fff}
     g.filter = "blur(18px)"; g.fillStyle = "#ffffff";
     g.fillRect(120, 90, 150, 300); g.fillRect(640, 60, 260, 120); g.fillRect(860, 150, 90, 260);
     g.fillStyle = "#ff3344"; g.fillRect(0, 420, 1024, 60);
-    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.encoding = THREE.sRGBEncoding;
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromEquirectangular(tex).texture;
     tex.dispose(); pm.dispose();
   })();
-  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
-  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-4, 6, 8); scene.add(key);
-  const rim = new THREE.PointLight(0xff2a3a, 2.2, 30); rim.position.set(5, 1, -3); scene.add(rim);
-  const rim2 = new THREE.PointLight(0xff8a8a, 1.2, 30); rim2.position.set(-6, -2, -2); scene.add(rim2);
+  // Three.js nuevo usa luces físicas: multiplicar por π y caída 1 deja la misma luz que tenían las latas
+  const PI = Math.PI;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.25 * PI));
+  const key = new THREE.DirectionalLight(0xffffff, 1.4 * PI); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new THREE.PointLight(0xff2a3a, 2.2 * PI, 30, 1); rim.position.set(5, 1, -3); scene.add(rim);
+  const rim2 = new THREE.PointLight(0xff8a8a, 1.2 * PI, 30, 1); rim2.position.set(-6, -2, -2); scene.add(rim2);
 
   /* Etiqueta de la lata dibujada en un lienzo: frente con el nombre, reverso con ingredientes */
   function label(f) {
@@ -457,7 +507,7 @@ footer strong{color:#fff}
       g.restore();
     };
     back(0); back(W);
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
 
@@ -483,6 +533,7 @@ footer strong{color:#fff}
   const look = { k: 0 }, lookPose = {};               // giro pedido por los botones del hero
   let cans = [], row = null, rowOn = false;
   const glowEl = $(".glow"), smokeEl = $(".smoke"), darkEl = $(".dark");
+  const setOp = (el, v) => { v = Math.round(v * 1000) / 1000; if (el._op !== v) { el._op = v; el.style.opacity = v; } };
 
   const podium = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, .35, 64), new THREE.MeshStandardMaterial({ color: 0x1b1b1b, metalness: .6, roughness: .35, transparent: true, opacity: 0 }));
   podium.position.y = -2.4; scene.add(podium);
@@ -511,7 +562,7 @@ footer strong{color:#fff}
       setFlavor(best);
     }
     podium.material.opacity = pod.o; podium.visible = pod.o > 0.01;
-    glowEl.style.opacity = bg.glow; smokeEl.style.opacity = bg.smoke; darkEl.style.opacity = bg.dark;
+    setOp(glowEl, bg.glow); setOp(smokeEl, bg.smoke); setOp(darkEl, bg.dark);   // solo toca el DOM si cambió
     renderer.render(scene, camera);
   }
 
@@ -640,7 +691,7 @@ footer strong{color:#fff}
       others.forEach((c, j) => { const o = orbit(j); ft(t5, c.st, o, { ...o, ry: o.ry + 1.6, y: o.y + .3 }, .62, .38); });
       ft(t5, hero.st, F, { ...F, ry: F.ry + TAU }, .5, .5);
 
-      masterOf([[t1, span(".s-features", "top top")], [t2, span(".s-slogan")], [t3, span(".s-line")], [t4, span(".s-faq", "top bottom", .2)], [t5, span(".s-final")]], reduce ? true : 1);
+      masterOf("gl", [[t1, span(".s-features", "top top")], [t2, span(".s-slogan")], [t3, span(".s-line")], [t4, span(".s-faq", "top bottom", .2)], [t5, span(".s-final")]], 1, [canvas, ".bg"]);
       return () => { peek = () => {}; unpeek = () => {}; row = null; };
     });
   }
