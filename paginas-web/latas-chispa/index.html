@@ -478,6 +478,9 @@ footer strong{color:#fff}
   const key = new THREE.DirectionalLight(0xffffff, 1.4 * PI); key.position.set(-4, 6, 8); scene.add(key);
   const rim = new THREE.PointLight(0xff2a3a, 2.2 * PI, 30, 1); rim.position.set(5, 1, -3); scene.add(rim);
   const rim2 = new THREE.PointLight(0xff8a8a, 1.2 * PI, 30, 1); rim2.position.set(-6, -2, -2); scene.add(rim2);
+  // Contraluces: llegan desde atrás y solo encienden el borde de cada lata, que así se recorta sobre el fondo oscuro
+  const backL = new THREE.DirectionalLight(0xfff1ea, 1.6 * PI); backL.position.set(-7, 4, -9); scene.add(backL);
+  const backR = new THREE.DirectionalLight(0xdfe8ff, 1.2 * PI); backR.position.set(8, 2, -8); scene.add(backR);
 
   /* Etiqueta de la lata dibujada en un lienzo: frente con el nombre, reverso con ingredientes */
   function label(f) {
@@ -516,21 +519,68 @@ footer strong{color:#fff}
   const topG = lathe([[1, 1.6], [.99, 1.72], [.94, 1.85], [.87, 1.96], [.85, 2.02], [.885, 2.06], [.87, 2.1], [.81, 2.08], [.79, 2.02], [.0, 2.0]]);
   const botG = lathe([[0, -1.8], [.62, -1.82], [.74, -1.9], [.84, -1.9], [.94, -1.82], [.99, -1.72], [1, -1.6]]);
   const bodyG = new THREE.CylinderGeometry(1, 1, 3.2, 96, 1, true, Math.PI, Math.PI * 2);
-  const tabG = new THREE.BoxGeometry(.44, .035, .26);
+
+  /* Pestaña: pieza aparte con su remache. Gira desde el remache (tabPivot.rotation.x) para destapar la lata. */
+  const rrect = (sh, x, y, w, h, r, hole) => {
+    const p = hole ? new THREE.Path() : sh;
+    p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.quadraticCurveTo(x + w, y, x + w, y + r); p.lineTo(x + w, y + h - r);
+    p.quadraticCurveTo(x + w, y + h, x + w - r, y + h); p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r);
+    p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y);
+    return p;
+  };
+  const tabShape = new THREE.Shape(); rrect(tabShape, -.2, -.07, .4, .5, .12);
+  tabShape.holes.push(rrect(null, -.12, .2, .24, .15, .07, true));          // el ojal donde entra el dedo
+  const tabG = new THREE.ExtrudeGeometry(tabShape, { depth: .016, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2, curveSegments: 10 });
+  tabG.rotateX(Math.PI / 2);                                                   // queda acostada sobre la tapa, hacia el frente
+  const rivetG = new THREE.CylinderGeometry(.05, .055, .03, 20);
+  // Marca de la boca de la lata (por donde se abre), un poco más oscura que el metal
+  const mouthShape = new THREE.Shape(); rrect(mouthShape, -.24, .06, .48, .5, .2);
+  mouthShape.holes.push(rrect(null, -.215, .085, .43, .45, .18, true));
+  const mouthG = new THREE.ShapeGeometry(mouthShape, 12); mouthG.rotateX(-Math.PI / 2); mouthG.rotateY(Math.PI);   // boca al frente, cara hacia arriba
+  const scoreMat = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, metalness: 1, roughness: .45 });
+
+  /* Gotas de condensación: un mapa de normales dibujado una vez, que solo se nota en "Bien fría." */
+  function dropsMap() {
+    const W = 1024, H = 512, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"), img = g.createImageData(W, H), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { d[i] = 128; d[i + 1] = 128; d[i + 2] = 255; d[i + 3] = 255; }
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const drop = (cx, cy, r) => {
+      const ry = r * (1.1 + rnd() * .5);                                      // un poco alargadas, como si escurrieran
+      for (let y = Math.max(0, cy - ry | 0); y < Math.min(H, cy + ry + 1); y++) for (let xx = cx - r | 0; xx < cx + r + 1; xx++) {
+        const dx = (xx - cx) / r, dy = (y - cy) / ry, q = dx * dx + dy * dy; if (q >= 1) continue;
+        const x = (xx + W) % W, k = (y * W + x) * 4, nz = Math.sqrt(1 - q);
+        d[k] = 128 + dx * 120; d[k + 1] = 128 - dy * 120; d[k + 2] = 128 + nz * 127;
+      }
+    };
+    for (let i = 0; i < 2600; i++) drop(rnd() * W, rnd() * H, 1 + rnd() * 1.6);  // bruma fina
+    for (let i = 0; i < 420; i++) drop(rnd() * W, rnd() * H, 2.5 + rnd() * 5);   // gotas
+    for (let i = 0; i < 26; i++) drop(rnd() * W, rnd() * H, 8 + rnd() * 5);      // gotas grandes
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
 
   const KEYS = ["x", "y", "z", "rx", "ry", "rz", "s"];
-  function makeCan(f) {
+  function makeCan(f, i) {
     const outer = new THREE.Group(), inner = new THREE.Group();
-    const body = new THREE.Mesh(bodyG, new THREE.MeshStandardMaterial({ map: label(f), metalness: .45, roughness: .3 }));
+    const bodyMat = new THREE.MeshStandardMaterial({ map: label(f), metalness: .45, roughness: .3 });
+    if (i === 0) { bodyMat.normalMap = dropsMap(); bodyMat.normalScale.set(0, 0); }   // solo la lata del hero se enfría
+    const body = new THREE.Mesh(bodyG, bodyMat);
     inner.add(body, new THREE.Mesh(topG, metal), new THREE.Mesh(botG, metal));
-    const tab = new THREE.Mesh(tabG, metal); tab.position.set(0, 2.03, .26); inner.add(tab);
+    const mouth = new THREE.Mesh(mouthG, scoreMat); mouth.position.y = 2.016; inner.add(mouth);
+    const rivet = new THREE.Mesh(rivetG, metal); rivet.position.set(0, 2.018, .02); inner.add(rivet);
+    const tabPivot = new THREE.Group(); tabPivot.position.set(0, 2.036, .0);
+    const tab = new THREE.Mesh(tabG, metal); tab.rotation.y = Math.PI; tabPivot.add(tab); inner.add(tabPivot);
     outer.add(inner); scene.add(outer);
-    return { outer, inner, st: { x: 0, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: 1 }, seed: Math.random() * 10 };
+    return { outer, inner, body, tabPivot, st: { x: 0, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: 1 }, seed: Math.random() * 10 };
   }
 
   const cam = { x: 0, y: 0, z: 14 };
   const bg = { glow: 1, smoke: 0, dark: 0 };
   const look = { k: 0 }, lookPose = {};               // giro pedido por los botones del hero
+  const cold = { k: 0 }, shade = { k: 1 };            // gotas en "Bien fría." y sombra bajo la lata del hero
   let cans = [], row = null, rowOn = false;
   const glowEl = $(".glow"), smokeEl = $(".smoke"), darkEl = $(".dark");
   const setOp = (el, v) => { v = Math.round(v * 1000) / 1000; if (el._op !== v) { el._op = v; el.style.opacity = v; } };
@@ -538,6 +588,16 @@ footer strong{color:#fff}
   const podium = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, .35, 64), new THREE.MeshStandardMaterial({ color: 0x1b1b1b, metalness: .6, roughness: .35, transparent: true, opacity: 0 }));
   podium.position.y = -2.4; scene.add(podium);
   const pod = { o: 0 };
+
+  /* Sombra difusa bajo la lata del hero: un óvalo suave en el "suelo" */
+  const shadowTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+    const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grd.addColorStop(0, "rgba(0,0,0,.75)"); grd.addColorStop(.45, "rgba(0,0,0,.35)"); grd.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c);
+  })();
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = -1; scene.add(shadow);
 
   const setCamera = c => { camera.position.set(c.x, c.y, c.z); camera.lookAt(c.x * .6, c.y, 0); camera.updateMatrixWorld(); };
   function resize() {
@@ -562,6 +622,14 @@ footer strong{color:#fff}
       setFlavor(best);
     }
     podium.material.opacity = pod.o; podium.visible = pod.o > 0.01;
+    if (cans[0]) {
+      const h = cans[0], m = h.body.material, s = h.outer.scale.x;
+      m.normalScale.set(cold.k * 1.1, cold.k * 1.1); m.roughness = .3 - cold.k * .12;
+      shadow.position.set(h.outer.position.x, h.outer.position.y - 2.35 * s - .35, h.outer.position.z);
+      shadow.scale.set(2.6 * s, 1.5 * s, 1);
+      shadow.material.opacity = shade.k * .55 * (1 - Math.min(1, Math.abs(h.inner.position.y) * 1.5));
+      shadow.visible = shade.k > .01 && h.outer.visible;
+    }
     setOp(glowEl, bg.glow); setOp(smokeEl, bg.smoke); setOp(darkEl, bg.dark);   // solo toca el DOM si cambió
     renderer.render(scene, camera);
   }
@@ -579,7 +647,7 @@ footer strong{color:#fff}
   }
 
   Promise.all([document.fonts.load('300px "Yellowtail"'), document.fonts.load('800 40px "Archivo"'), document.fonts.load('italic 900 40px "Archivo"')]).catch(() => {}).then(() => {
-    cans = FLAVORS.map(makeCan);
+    cans = FLAVORS.map((f, i) => makeCan(f, i));
     build();
     gsap.ticker.add(() => frame(gsap.ticker.time));
     if (!reduce) $$(".puff").forEach((p, i) => gsap.to(p, { x: (i % 2 ? -1 : 1) * 80, y: (i < 2 ? 1 : -1) * 60, scale: 1.15, duration: 6 + i, ease: "sine.inOut", yoyo: true, repeat: -1 }));
@@ -622,7 +690,7 @@ footer strong{color:#fff}
       Object.assign(hero.st, POSE[0]);
       others.forEach((c, j) => Object.assign(c.st, { ...slot(j + 1), y: -16 }));
       Object.assign(cam, { x: 0, y: 0, z: 14 }); Object.assign(bg, { glow: 1, smoke: 0, dark: 0 }); pod.o = 0;
-      look.k = 0;
+      look.k = 0; cold.k = 0; shade.k = 1;
 
       const ft = (tl, target, from, to, at = 0, d = 1, ease) => tl.fromTo(target, { ...from }, { ...to, duration: d, immediateRender: false, ...(ease ? { ease } : {}) }, at);
 
@@ -642,6 +710,7 @@ footer strong{color:#fff}
       const t2 = seg();
       ft(t2, hero.st, POSE[4], C, 0, .42, "power1.inOut");
       ft(t2, bg, { glow: 1, smoke: 0, dark: 0 }, { glow: .25, smoke: 1, dark: 0 }, 0, .5);
+      ft(t2, cold, { k: 0 }, { k: 1 }, .3, .3, "power1.inOut");               // aparecen las gotas
 
       // 3. Fila: el cuadro empieza con la primera lata entera; cada lata entra desde abajo
       //    justo antes de quedar entera y sale por arriba cuando va a cortarse. En reposo, ninguna queda partida.
@@ -666,6 +735,8 @@ footer strong{color:#fff}
       ScrollTrigger.create({ trigger: ".s-line", start: "top bottom", end: "bottom top", onToggle: s => { rowOn = s.isActive; if (!s.isActive) setFlavor(-1); } });
       const t3 = seg();
       ft(t3, bg, { glow: .25, smoke: 1, dark: 0 }, { glow: 0, smoke: 0, dark: 1 }, 0, .28);
+      ft(t3, cold, { k: 1 }, { k: 0 }, 0, .2);
+      ft(t3, shade, { k: 1 }, { k: 0 }, 0, .12);
       ft(t3, cam, { x: 0, y: 0, z: 14 }, c0, 0, .28, "power1.inOut");
       ft(t3, cam, c0, c1, P0, P1 - P0, "power1.inOut");
       const endState = [];
