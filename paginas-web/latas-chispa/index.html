@@ -9,7 +9,7 @@
 <script>/* La intro completa se ve una vez por sesión (no con "menos movimiento" ni si la página abre más abajo) */
 try {
   var q = location.search, h = document.documentElement;
-  if (/[?&]demo=1/.test(q)) { h.classList.add("demo", "intro-on"); if (/[?&]vertical=1/.test(q)) h.classList.add("vertical"); }   /* modo demo para grabar: intro siempre */
+  if (/[?&]demo=1/.test(q)) { h.classList.add("demo", "intro-on"); history.scrollRestoration = "manual"; scrollTo(0, 0); if (/[?&]vertical=1/.test(q)) h.classList.add("vertical"); }   /* modo demo para grabar: intro siempre */
   else if (!sessionStorage.getItem("chispa-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) h.classList.add("intro-on");
 } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,7 +43,7 @@ html.intro-on body{overflow:hidden}
 .intro canvas{position:absolute;inset:0;width:100%;height:100%}
 .intro svg{position:relative;width:min(560px,78vw);overflow:visible}
 .intro text{font-family:var(--script);font-size:170px;fill:#fff;fill-opacity:0;stroke:#fff;stroke-width:1.6;stroke-dasharray:1400;stroke-dashoffset:1400}
-.intro-bar{position:absolute;left:50%;bottom:12vh;width:min(220px,50vw);height:2px;margin-left:min(-110px,-25vw);background:rgba(255,255,255,.18);overflow:hidden}
+.intro-bar{position:absolute;left:50%;bottom:12vh;width:min(220px,50vw);height:2px;transform:translateX(-50%);background:rgba(255,255,255,.18);overflow:hidden}
 .intro-bar i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left}
 .intro-flash{position:absolute;inset:0;background:#fff;opacity:0}
 /* Cursor propio (solo con mouse) y grano de película */
@@ -103,17 +103,22 @@ section{position:relative}
 
 /* 1. Características: la lata gira y el texto cambia */
 .s-features{height:380vh;height:380svh}
-.feat-panel{position:absolute;left:var(--m);top:calc(50% + var(--header-h) / 2);width:min(380px,40vw);z-index:3}
-.feat{position:absolute;left:0;top:50%;transform:translateY(-40%);opacity:0;visibility:hidden;transition:opacity .45s ease,transform .6s cubic-bezier(.16,1,.3,1),visibility .45s}
-.feat.on{opacity:1;visibility:visible;transform:translateY(-50%)}
+.feat-panel{position:absolute;left:var(--m);top:calc(50% + var(--header-h) / 2);width:min(430px,40vw);z-index:3}
+.feat{position:absolute;left:0;right:0;top:50%;box-sizing:border-box;padding:22px 24px;border-radius:16px;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.22);
+  transform:translateY(-40%);opacity:0;visibility:hidden;transition:opacity .22s ease,transform .3s ease,visibility 0s .22s}
+.feat.out{transform:translateY(-62%)}
+/* el dato nuevo entra solo cuando el anterior ya salió: nunca hay dos a la vez */
+.feat.on{opacity:1;visibility:visible;transform:translateY(-50%);transition:opacity .4s ease .24s,transform .6s cubic-bezier(.16,1,.3,1) .24s,visibility 0s .24s}
 .feat .k{display:inline-block;background:#fff;color:#b0001a;font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:3px;margin-bottom:14px}
 .feat h1,.feat h2{font-weight:900;font-style:italic;font-stretch:125%;text-transform:uppercase;font-size:clamp(2rem,1.2rem + 2.6vw,3.4rem);line-height:.92;margin:0 0 14px}
 .feat p{margin:0;max-width:34ch;color:#ffe9ea}
 .dots{position:absolute;right:var(--m);top:calc(50% + var(--header-h) / 2);transform:translateY(-50%);display:grid;gap:14px;z-index:3}
-.dots button{position:relative;display:flex;flex-direction:row-reverse;align-items:center;gap:12px;background:none;border:0;padding:0;cursor:pointer}
+.dots button{position:relative;display:block;background:none;border:0;padding:0;cursor:pointer;border-radius:50%}
+.dots button:focus:not(:focus-visible){outline:none}
+.dots button:focus-visible{outline:none}.dots button:focus-visible i{outline:3px solid #fff;outline-offset:3px}
 .dots i{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.15);display:grid;place-items:center;transition:background-color .3s,border-color .3s,transform .3s}
 .dots svg{width:20px;height:20px}
-.dots .dl{font-size:.8125rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:0;transform:translateX(6px);transition:opacity .3s,transform .3s;white-space:nowrap}
+.dots .dl{position:absolute;right:calc(100% + 14px);top:50%;margin-top:-.6em;line-height:1.2;font-size:.8125rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:0;transform:translateX(6px);transition:opacity .3s,transform .3s;white-space:nowrap}
 .dots button:hover .dl,.dots button:focus-visible .dl,.dots button[aria-current="true"] .dl{opacity:1;transform:none}
 .dots button:active i{transform:scale(.96)}
 .dots button[aria-current="true"] i{background:#fff;color:#b0001a;border-color:#fff;transform:scale(1.08)}
@@ -124,15 +129,15 @@ section{position:relative}
 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
 .w > span{display:inline-block}
 /* Tarjeta de vidrio cuando el dato se abre con un botón */
-.feat-panel.peek .feat.on{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:20px 22px;margin:-20px -22px}
 @media (max-width:700px),(max-aspect-ratio:3/4){
   .feat-panel{top:auto;bottom:88px;transform:none;width:auto;right:var(--m)}
-  .feat{top:auto;bottom:0;transform:translateY(12px)}
+  .feat{top:auto;bottom:0;transform:translateY(12px);padding:16px 18px}
+  .feat.out{transform:translateY(-12px)}
   .feat.on{transform:none}
   .dots{top:calc(var(--header-h) + 10px);transform:none;grid-auto-flow:column;right:50%;translate:50% 0;gap:14px}
-  .dots button{flex-direction:column;gap:5px}
+  .dots button{display:grid;justify-items:center;gap:6px;border-radius:12px}
   .dots i{width:40px;height:40px}
-  .dots .dl{opacity:.85;transform:none;font-size:.6875rem}
+  .dots .dl{position:static;margin:0;opacity:.85;transform:none;font-size:.6875rem}
   .hint{display:none}
 }
 
@@ -152,8 +157,8 @@ section{position:relative}
 
 /* 3. Fila de sabores */
 .s-line{height:480vh;height:480svh}
-.fname{position:absolute;left:0;right:0;top:calc(var(--header-h) + 4vh);display:grid;place-items:center;margin:0;z-index:1;pointer-events:none}
-.fname .fw{grid-area:1/1;display:block;overflow:hidden;padding:.06em .1em;white-space:nowrap;font-size:clamp(2.6rem,8.5vw,9rem);opacity:.92}
+.fname{position:absolute;left:0;right:0;top:calc(var(--header-h) + 22px + clamp(1.8rem,1rem + 2.4vw,3rem) * .9);display:grid;place-items:center;margin:0;z-index:1;pointer-events:none}
+.fname .fw{grid-area:1/1;display:block;overflow:hidden;padding:.06em .1em;white-space:nowrap;font-size:clamp(2.2rem,7vw,6.8rem);opacity:.92}
 .fname .fc{display:inline-block}
 .fname{visibility:hidden;opacity:0}
 /* Modo demo (?demo=1): sin cursor, sin barras de scroll ni aviso de práctica; firma al final */
@@ -161,26 +166,32 @@ html.demo{scrollbar-width:none}html.demo::-webkit-scrollbar{display:none}
 html.demo,html.demo *{cursor:none!important}
 html.demo .feat[data-i="0"] .k{display:none}
 .demo-veil{position:fixed;inset:0;z-index:90;background:#000;opacity:0;visibility:hidden;pointer-events:none}
-.sig{position:fixed;right:24px;bottom:24px;z-index:95;background:#000;color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:.9375rem;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none}
-.sig b{color:#D4AF37;font-weight:800;margin-left:2px}
+.sig{position:fixed;inset:0;z-index:95;margin:0;background:#000;color:#fff;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;font-weight:600;font-size:clamp(1rem,.8rem + 1vw,1.6rem);letter-spacing:.04em;opacity:0;visibility:hidden;pointer-events:none}
+.sig b{color:#D4AF37;font:400 clamp(7rem,4rem + 14vw,16rem)/.9 "Times New Roman",Georgia,serif;font-style:italic}
 html.vertical{font-size:140%}
 html.vertical .feat-panel{bottom:24vh}
-html.vertical .sig{right:50%;transform:translateX(50%);bottom:5vh;white-space:nowrap}
+
 @media (max-width:700px),(max-aspect-ratio:3/4){.s-line{height:380vh;height:380svh}}
-@media (max-width:700px),(max-aspect-ratio:3/4){.top.solid,.feat-panel.peek .feat.on{-webkit-backdrop-filter:none;backdrop-filter:none}.top.solid{background:rgba(20,6,8,.86)}.feat-panel.peek .feat.on{background:rgba(48,8,14,.82)}.grain{display:none}}
-html.low .top.solid,html.low .feat-panel.peek .feat.on{-webkit-backdrop-filter:none;backdrop-filter:none}html.low .top.solid{background:rgba(20,6,8,.86)}html.low .grain{display:none}
-.line-head{position:absolute;left:var(--m);top:calc(var(--header-h) + 20px);z-index:3}
+@media (max-width:700px),(max-aspect-ratio:3/4){.top.solid,.feat{-webkit-backdrop-filter:none;backdrop-filter:none}.top.solid{background:rgba(20,6,8,.86)}.feat{background:rgba(48,8,14,.82)}.grain{display:none}}
+html.low .top.solid,html.low .feat{-webkit-backdrop-filter:none;backdrop-filter:none}html.low .top.solid{background:rgba(20,6,8,.86)}html.low .grain{display:none}
+.line-head{position:absolute;left:var(--m);right:var(--m);top:calc(var(--header-h) + 16px);z-index:3;text-align:center}
 .line-head h2{font-weight:900;font-style:italic;font-stretch:125%;text-transform:uppercase;font-size:clamp(1.8rem,1rem + 2.4vw,3rem);line-height:.9;margin:0 0 8px}
-.line-head p{margin:0;color:var(--muted);max-width:36ch}
+.line-head p{margin:0 auto;color:var(--muted);max-width:36ch}
 .flavors{position:absolute;left:0;right:0;bottom:5vh;z-index:3;display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;padding:0 var(--m);list-style:none;margin:0}
 .flavors li{font-weight:700;white-space:nowrap;font-size:.9375rem;opacity:.5;transition:opacity .3s,transform .3s}
 .flavors button{background:none;border:0;padding:8px 2px;cursor:pointer;min-height:40px;font-weight:inherit}
 .flavors li:hover{opacity:.85}
 .flavors li.on{opacity:1;transform:translateY(-3px)}
-.flavors li span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+@media (max-width:700px),(max-aspect-ratio:3/4){
+  .flavors{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 42vw;gap:4px 16px;
+    -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+  .flavors::-webkit-scrollbar{display:none}
+  .flavors li{scroll-snap-align:center}
+}
+.flavors li span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
 
 /* 4. Preguntas */
-.s-faq{padding:28vh var(--m) 14vh;z-index:3;scroll-margin-top:calc(var(--header-h) - 18vh)}
+.s-faq{padding:14vh var(--m) 12vh;z-index:3;scroll-margin-top:calc(var(--header-h) - 18vh)}
 .s-faq .mega{font-size:min(8.6vw,8rem);margin-bottom:56px}
 .faq{max-width:820px;margin-left:auto;display:grid;gap:10px}
 .faq details{background:rgba(255,255,255,.06);border-radius:10px;padding:0 22px;overflow:hidden}
@@ -192,7 +203,7 @@ html.low .top.solid,html.low .feat-panel.peek .feat.on{-webkit-backdrop-filter:n
 .faq details p{margin:0 0 20px;color:var(--muted);max-width:60ch}
 
 /* 5. Club */
-.s-club{scroll-margin-top:var(--header-h);padding:16vh var(--m);display:grid;justify-items:center;text-align:center;gap:18px;z-index:3}
+.s-club{scroll-margin-top:var(--header-h);padding:12vh var(--m) 6vh;display:grid;justify-items:center;text-align:center;gap:18px;z-index:3}
 .s-club .k{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.8125rem;color:#ff9aa2}
 .s-club h2{margin:0;font-weight:900;font-style:italic;font-stretch:125%;text-transform:uppercase;font-size:clamp(2.2rem,1.2rem + 3vw,4rem);line-height:.9}
 .s-club p{margin:0;color:var(--muted);max-width:44ch}
@@ -214,7 +225,7 @@ html.low .top.solid,html.low .feat-panel.peek .feat.on{-webkit-backdrop-filter:n
 footer{position:relative;z-index:3;padding:40px var(--m) 48px;background:var(--night);display:grid;gap:10px;font-size:.875rem;color:var(--muted)}
 footer strong{color:#fff}
 
-@media (prefers-reduced-motion:reduce){.feat,.flavors li,.menu,.menu a{transition:none}.grain,.hint svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.feat,.feat.on,.flavors li,.menu,.menu a{transition:none}.grain,.hint svg{animation:none}}
 
 /* Respaldo sin WebGL: una imagen fija de las latas en cada escenario */
 .fb{display:none;position:absolute;z-index:2;pointer-events:none;height:auto}
@@ -286,7 +297,7 @@ footer strong{color:#fff}
     <div class="stick back"><p class="fname mega" aria-hidden="true"></p></div>
     <div class="stick over">
       <div class="line-head"><h2 id="line-t">Ocho sabores</h2><p>Baja la página y la fila pasa frente a ti.</p></div>
-      <ul class="flavors" id="flavor-list"></ul>
+      <ul class="flavors" id="flavor-list" data-lenis-prevent></ul>
       <img class="fb fb-row" alt="Los ocho sabores de Chispa en fila" width="1400" height="434" decoding="async" loading="lazy" src="img/fila-sabores.webp">
     </div>
   </section>
@@ -316,7 +327,7 @@ footer strong{color:#fff}
 
   <section class="s-final" aria-labelledby="final-t">
     <div class="stick">
-      <div class="final-text"><h2 id="final-t" class="mega">Destápala.</h2><p>Una lata en el centro y la fila completa flotando a su alrededor.</p></div>
+      <div class="final-text"><h2 id="final-t" class="mega">Destápala.</h2><p>La lata se destapa y las otras siete giran a su alrededor.</p></div>
       <img class="fb fb-final" alt="" width="520" height="880" decoding="async" loading="lazy" src="img/lata-original.webp">
     </div>
   </section>
@@ -405,27 +416,39 @@ footer strong{color:#fff}
     roll(i, i > activeFlavor ? 1 : -1);
     activeFlavor = i;
     flavorItems.forEach(li => { const on = Number(li.dataset.i) === i; li.classList.toggle("on", on); li.firstChild.setAttribute("aria-current", String(on)); });
+    centerChip(i);
   };
+  const flavorList = $("#flavor-list");
+  const centerChip = i => {                            // en la tira de celular, el sabor activo queda al centro (sin mover la página)
+    if (i < 0 || flavorList.scrollWidth <= flavorList.clientWidth + 2) return;
+    const li = flavorItems[i];
+    flavorList.scrollTo({ left: li.offsetLeft + li.offsetWidth / 2 - flavorList.clientWidth / 2, behavior: reduce ? "auto" : "smooth" });
+  };
+  let sx = 0, sy = 0;
+  $(".s-line").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $(".s-line").addEventListener("touchend", e => {
+    if (e.target.closest("#flavor-list")) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && activeFlavor >= 0) goFlavor(Math.max(0, Math.min(7, activeFlavor + (dx < 0 ? 1 : -1))));
+  }, { passive: true });
   $("#flavor-list").addEventListener("click", e => { const b = e.target.closest("button"); if (b) goFlavor(Number(b.dataset.i)); });
 
   /* ---------- Datos del hero: el scroll elige el dato; un botón lo muestra sin mover la página ---------- */
   const feats = $$(".feat"), dots = $$(".dots button"), featPanel = $(".feat-panel");
-  let featShown = 0, featFromScroll = 0, featLock = null, lockY = 0;
+  let featShown = 0, goFeat = () => {};
   const showFeat = i => {
     featShown = i;
-    feats.forEach(f => f.classList.toggle("on", Number(f.dataset.i) === i));
+    feats.forEach(f => {
+      const on = Number(f.dataset.i) === i;
+      if (!on && f.classList.contains("on")) {          // el que sale sube un poco y se apaga; el nuevo espera (ver CSS)
+        f.classList.add("out"); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove("out"), 340);
+      }
+      f.classList.toggle("on", on);
+    });
     dots.forEach(d => d.setAttribute("aria-current", String(Number(d.dataset.go) === i)));
   };
-  const setFeat = i => { featFromScroll = i; if (featLock === null && i !== featShown) showFeat(i); };
-  let peek = () => {}, unpeek = () => {};          // la escena 3D los reemplaza si carga
-  dots.forEach(d => d.addEventListener("click", () => {
-    const i = Number(d.dataset.go);
-    featLock = i; lockY = scrollY; showFeat(i); peek(i);
-    featPanel.classList.add("peek");                 // el dato pedido aparece en una tarjeta de vidrio
-  }));
-  addEventListener("scroll", () => {
-    if (featLock !== null && Math.abs(scrollY - lockY) > 60) { featLock = null; showFeat(featFromScroll); unpeek(); featPanel.classList.remove("peek"); }
-  }, { passive: true });
+  const setFeat = i => { if (i !== featShown) showFeat(i); };
+  dots.forEach(d => d.addEventListener("click", () => goFeat(Number(d.dataset.go))));
 
   /* ---------- Preguntas: abren y cierran con la altura animada ---------- */
   $$(".faq details").forEach(d => {
@@ -491,6 +514,7 @@ footer strong{color:#fff}
   const sloganEl = $(".slogan .mega");
   sloganEl.innerHTML = sloganEl.innerHTML.split(/<br\s*\/?>/i).map(line => [...line].map(ch => `<span class="ch" aria-hidden="true">${ch}</span>`).join("")).join("<br>");
   const sloganChars = $$(".ch", sloganEl);
+  const lineWords = splitWords($("#line-t"));
   gsap.set($$(".fname .fc"), { yPercent: 150 });
 
   /* ---------- Cursor propio (solo con mouse): va un poco detrás y crece sobre lo que se puede tocar ---------- */
@@ -588,10 +612,12 @@ footer strong{color:#fff}
       .to(pos, { y: at(S, .9), duration: 3, ease: "power2.inOut" })
       .to(pos, { y: at(L, .97), duration: 5, ease: "sine.inOut" })
       .to(veil, { autoAlpha: 1, duration: .25, ease: "power1.in" })
-      .call(() => { pos.y = at(FI, .4); scrollNow(pos.y); settle(); })   // salto directo: la escena llega ya armada detrás del negro
+      .call(() => { pos.y = at(FI, .28); scrollNow(pos.y); settle(); })   // salto directo: la escena llega ya armada detrás del negro
       .to(veil, { autoAlpha: 0, duration: .4, ease: "power1.out" })
       .to(pos, { y: FI[1], duration: 4.25, ease: "power1.inOut" }, "<")
-      .to(".sig", { autoAlpha: 1, duration: .9, ease: "power2.out" }, "-=.9");
+      .to(".sig", { autoAlpha: 1, duration: .8, ease: "power2.out" })      // cierre de 2 s: φ dorada grande sobre negro
+      .fromTo(".sig b", { scale: .85 }, { scale: 1, duration: 2, ease: "power2.out" }, "<")
+      .to({}, { duration: 1.2 });
   }
   const restartDemo = () => {
     if (introBusy) return;
@@ -601,7 +627,7 @@ footer strong{color:#fff}
     runIntro().then(startDemo);
   };
   if (demo) {
-    document.body.insertAdjacentHTML("beforeend", '<div class="demo-veil" aria-hidden="true"></div><p class="sig">Diseño web por Inphinito <b>φ</b></p>');
+    document.body.insertAdjacentHTML("beforeend", '<div class="demo-veil" aria-hidden="true"></div><p class="sig"><b>φ</b><span>Diseño web por Inphinito</span></p>');
     addEventListener("keydown", e => {
       if (e.code === "Space") { e.preventDefault(); if (demoTl && !introBusy) demoTl.paused(!demoTl.paused()); }
       else if (e.key === "r" || e.key === "R") restartDemo();
@@ -664,6 +690,12 @@ footer strong{color:#fff}
   };
   const rowAt = i => i ? ROW_P0 + (i - 1) * ROW_D + ROW_D * .8 : ROW_P0 - .01;
   let lineSpan = [0, 1], marks = null;
+  // Botón del hero: baja (o sube) la página hasta la mitad del tramo de ese dato
+  goFeat = i => {
+    if (!marks) return;
+    const [a, b] = marks.H, y = a + (b - a) * (i + .5) / 5 * FEAT_END;
+    if (lenis) lenis.scrollTo(y, { duration: 1.1 }); else scrollTo({ top: y });
+  };
   goFlavor = i => {
     const y = lineSpan[0] + (lineSpan[1] - lineSpan[0]) * rowAt(i);
     if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else scrollTo({ top: y });
@@ -683,16 +715,18 @@ footer strong{color:#fff}
     slogan.fromTo(temp, { v: 20 }, { v: 3, duration: .2, ease: "power2.out", onUpdate: () => { const t = String(Math.round(temp.v)); if (tempN.textContent !== t) tempN.textContent = t; } }, .64);
     const line = seg();
     line.to([sloganEl, ".slogan-foot"], { autoAlpha: 0, duration: .08 }, 0);
-    line.fromTo(".line-head", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .04 }, ROW_IN);
+    line.set(".line-head", { autoAlpha: 1 }, 0);
+    line.fromTo(lineWords, { yPercent: 110 }, { yPercent: 0, duration: .05, stagger: .012, ease: "power3.out" }, ROW_IN - .03);
+    line.fromTo(".line-head p", { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .04 }, ROW_IN);
     line.fromTo(".flavors", { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .04 }, ROW_IN + .02);
-    line.to(".line-head", { y: -24, autoAlpha: 0, duration: .03 }, ROW_P0 - .04);
+    line.to(".line-head p", { autoAlpha: 0, duration: .03 }, ROW_P0 - .04);   // el subtítulo deja lugar al nombre del sabor; el título se queda
     line.fromTo(".fname", { autoAlpha: 0 }, { autoAlpha: 1, duration: .03 }, ROW_P0 - .03);
     const faq = seg();
-    faq.to([".flavors", ".fname"], { autoAlpha: 0, duration: 1 }, 0);
+    faq.to([".line-head", ".flavors", ".fname"], { autoAlpha: 0, duration: .5 }, 0);
     // "Destápala.": entra enorme y se queda
     const fin = seg();
-    fin.fromTo(".final-text .mega", { scale: 1.7, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .16, ease: "power3.out" }, .3);
-    fin.fromTo(".final-text p", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .1 }, .42);
+    fin.fromTo(".final-text .mega", { scale: 1.4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .16, ease: "power3.out" }, .24);
+    fin.fromTo(".final-text p", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .1 }, .3);
     // Título de preguntas: barrido con máscara al llegar
     gsap.fromTo("#faq-t", { clipPath: "inset(0% 100% 0% 0%)", x: -30 }, { clipPath: "inset(0% 0% 0% 0%)", x: 0, duration: reduce ? .01 : 1.1, ease: "power3.inOut",
       scrollTrigger: { trigger: "#faq-t", start: "top 85%", toggleActions: "play none none reverse" } });
@@ -705,7 +739,7 @@ footer strong{color:#fff}
     rests.push(...[0, 1, 2, 3, 4].map(i => [featAt(i), i ? at(H, i / 5 * FEAT_END + .07) : 0]),
       [at(S, .36), at(S, .9)],
       ...FLAVORS.map((_, i) => [at(L, i ? ROW_P0 + (i - 1) * ROW_D : ROW_IN), at(L, rowAt(i))]),
-      [at(Q, .25), Q[1]], [at(FI, .42), at(FI, .95)]);
+      [at(Q, .25), Q[1]], [at(FI, .3), at(FI, .95)]);
     return masterOf("dom", [[hero, H], [slogan, S], [line, L], [faq, span(".s-faq", "top bottom", .65)], [fin, FI]], true);
   }
   let domCtx = gsap.context(buildDom), domW = innerWidth;
@@ -784,7 +818,7 @@ footer strong{color:#fff}
       g.font = `500 ${Math.round(H * .032)}px Archivo, sans-serif`;
       ["Agua carbonatada, azúcar,", "color caramelo, ácido", "fosfórico, saborizantes", "naturales y cafeína."].forEach((l, i) => g.fillText(l, 0, H * (.34 + i * .045)));
       g.font = `800 ${Math.round(H * .036)}px Archivo, sans-serif`;
-      g.fillText("SIETE ESPECIAS · 34 mg CAFEÍNA", 0, H * .56);
+      g.fillText("SIETE ESPECIAS", 0, H * .56); g.fillText("34 mg CAFEÍNA", 0, H * .605);   // en dos líneas: cabe entero de frente
       g.restore();
     };
     back(0); back(W);
@@ -954,7 +988,7 @@ footer strong{color:#fff}
   const p = {}, q = {};
   const lerpPose = (a, b, k) => { KEYS.forEach(key => p[key] = a[key] + (b[key] - a[key]) * k); };
   const tc = new THREE.Color(), tc2 = new THREE.Color();
-  let lastT = 0, spinA = 0, vapor = 0, jetN = 0, tintHex = "";
+  let lastT = 0, spinA = 0, vapor = 0, jetN = 0, tintHex = "", ringT = 0, tabWas = 0;
   let coverT = -1;
   /* Calidad adaptable: mide los primeros cuadros; si van lentos (menos de ~40 por segundo) baja la resolución
      y, si aún así no alcanza, dibuja un cuadro sí y uno no. */
@@ -974,6 +1008,7 @@ footer strong{color:#fff}
     if (perf.level > 1 && (perf.skip ^= 1)) return;
     const dt = Math.min(.05, Math.max(0, t - lastT)); lastT = t;
     if (!reduce && spin.k > .99) spinA = (spinA + dt * 1.1) % TAU;   // gira solo mientras está del todo en la esquina
+    if (!reduce && ringS.k > .5) ringT += dt * .14;                   // el anillo sigue girando lento aunque no bajes
     const inRow = rowS.k > .001 && rowS.out < .999;
     cans.forEach((c, i) => {
       const o = c.outer;
@@ -985,7 +1020,7 @@ footer strong{color:#fff}
         p.ry += spinA * spin.k + introS.ry + par.x; p.rx += par.y; p.y += introS.y + clubS.y;
         setDim(c, 1 - hk * (1 - rowDim(0)));
       } else if (ringS.k > .001) {
-        Object.assign(p, ringPose(i - 1, ringS.a));
+        Object.assign(p, ringPose(i - 1, ringS.a + ringT));
         const e = ease(clamp01(ringS.k * 1.4 - (i - 1) * .06)); p.y -= (1 - e) * 13; p.ry -= (1 - e) * 1.5;
         setDim(c, 1);
       } else if (inRow) {
@@ -1015,6 +1050,10 @@ footer strong{color:#fff}
       shadow.material.opacity = shade.k * .55 * (1 - Math.min(1, Math.abs(h.inner.position.y) * 1.5));
       shadow.visible = shade.k > .01 && h.outer.visible;
       h.tabPivot.rotation.x = -1.15 * Math.max(tabS.k, clubS.tab);
+      // "Pop": cuando la anilla termina de abrirse al bajar, salta un puñado de burbujas
+      if (!reduce && tabS.k > .85 && tabWas <= .85 && h.outer.visible)
+        for (let n = 0; n < 60; n++) bubbles.emit(hp.x + rnd(-.2, .2) * s, hp.y + 2.05 * s, hp.z + .2, rnd(-1.4, 1.4), rnd(2.5, 6), rnd(-.4, .6), rnd(.8, 1.6), .95);
+      tabWas = tabS.k;
       if (!reduce && h.outer.visible) {
         // Vapor frío que se desprende de los lados de la lata y baja despacio
         if (cold.k > .6 && !low) for (vapor += dt * 16 * cold.k; vapor > 1; vapor--) {
@@ -1097,19 +1136,20 @@ footer strong{color:#fff}
       const POSE = [
         { x: hx, y: hy, z: 0, rx: .12, ry: FRONT + .1, rz: -.14, s: hs },              // La chispa de siempre: el nombre
         { x: hx - .1, y: hy, z: .7, rx: .04, ry: BACK, rz: -.05, s: hs },              // Siete especias: reverso de frente
-        { x: hx + .1, y: hy + .15, z: .3, rx: .34, ry: FRONT + TAU + .1, rz: .16, s: hs }, // Burbujas: el nombre otra vez, inclinada hacia atrás
-        { x: hx - .1, y: hy, z: .7, rx: .04, ry: BACK + TAU, rz: -.05, s: hs },        // Cafeína: reverso otra vez
-        { x: hx, y: hy, z: .2, rx: .1, ry: FRONT + 2 * TAU + .05, rz: .1, s: hs }      // 3 °C: vuelve el nombre
+        { x: hx + .15, y: hy + .1, z: .4, rx: .58, ry: FRONT + TAU + .55, rz: .12, s: hs }, // Burbujas: se inclina y muestra la tapa
+        { x: hx - .15, y: hy - .05, z: 1, rx: .14, ry: BACK + TAU, rz: -.18, s: hs },   // Cafeína: reverso más cerca e inclinado
+        { x: hx, y: hy, z: .9, rx: .05, ry: FRONT + 2 * TAU, rz: .04, s: hs }          // 3 °C: de frente, cerca y ya con gotas
       ];
       const C = { x: 0, y: wide ? .1 : .35, z: 0, rx: .05, ry: FRONT + 2 * TAU + .1, rz: .1, s: wide ? 1.05 : .62 * V };
       const CN = { ...C, y: C.y + .3, z: wide ? 1.1 : .8, rx: .02, rz: .06, ry: C.ry + .15 };                 // "Bien fría.": la lata se acerca
       const RY0 = FRONT + 2 * TAU + .45;
       // Fila: la lata del centro crece y gira; las demás se alejan y se oscurecen
-      const SP = wide ? 2.3 : 1.55, RS = wide ? .62 : .46 * V, RYv = wide ? -.55 : -.2;
+      const SP = wide ? 2.3 : 2.05, RS = wide ? .62 : .6 * V, RYv = wide ? -.55 : -.3;
       rowPose = (i, pos) => {
         const r = i - pos, a = Math.abs(r), near = Math.max(0, 1 - a);
         if (a > 3.4) return { x: r * SP, y: -16, z: 0, rx: 0, ry: 0, rz: 0, s: RS };
-        return { x: r * SP, y: RYv, z: -a * 1.8 + near * .5, rx: .08, ry: RY0 - r * 1.1, rz: Math.max(-.2, Math.min(.2, r * .08)), s: RS * (1 + .3 * near) };
+        const e = near * near * (3 - 2 * near);
+        return { x: r * SP, y: RYv + e * .25, z: -a * 1.8 + e * .9, rx: .08 * (1 - e), ry: RY0 - .45 * e - r * 1.1, rz: Math.max(-.2, Math.min(.2, r * .08)), s: RS * (1 + .25 * e) };
       };
       const AX = Math.max(1, Math.min(1.35, innerWidth / innerHeight / .46));   // pantallas verticales más anchas que un celular: anillo más abierto
       ringPose = (j, a0) => {
@@ -1131,17 +1171,11 @@ footer strong{color:#fff}
 
       const ft = (tl, target, from, to, at = 0, d = 1, ease) => tl.fromTo(target, { ...from }, { ...to, duration: d, immediateRender: false, ...(ease ? { ease } : {}) }, at);
 
-      // Botones del hero: la lata gira hacia el dato sin mover la página
-      peek = i => {
-        const pp = POSE[i], ry = pp.ry + TAU * Math.round((hero.st.ry - pp.ry) / TAU);
-        Object.assign(lookPose, pp, { ry });
-        gsap.to(look, { k: 1, duration: reduce ? .01 : 1.1, ease: "power3.inOut", overwrite: true });
-      };
-      unpeek = () => gsap.to(look, { k: 0, duration: reduce ? .01 : .9, ease: "power2.inOut", overwrite: true });
 
       // 1. Hero: cada dato tiene su pose; el cambio ocurre justo cuando cambia el texto
       const t1 = seg();
       for (let i = 1; i < 5; i++) ft(t1, hero.st, POSE[i - 1], POSE[i], i * FEAT_END / 5 - .06, .12, "power1.inOut");
+      ft(t1, cold, { k: 0 }, { k: .45 }, 4 * FEAT_END / 5 - .04, .1);        // en "Mejor a 3 °C" aparecen las primeras gotas
 
       // 2. "Bien fría.": se centra, se acerca y se escarcha: rojo más oscuro con brillo azul hielo, gotas y vapor
       const t2 = seg();
@@ -1149,7 +1183,7 @@ footer strong{color:#fff}
       ft(t2, hero.st, C, CN, .42, .5, "power1.inOut");
       ft(t2, bg, { glow: 1, smoke: 0, frost: 0 }, { glow: .25, smoke: 1, frost: 0 }, 0, .4);
       ft(t2, bg, { frost: 0 }, { frost: 1 }, .32, .3, "power1.inOut");
-      ft(t2, cold, { k: 0 }, { k: 1 }, .3, .3, "power1.inOut");
+      ft(t2, cold, { k: .45 }, { k: 1 }, .3, .3, "power1.inOut");
 
       // 3. Ocho sabores: llega la fila y cada sabor pasa por el centro (un paso por tramo de scroll)
       const t3 = seg();
@@ -1163,7 +1197,7 @@ footer strong{color:#fff}
 
       // 4. Preguntas: las otras latas suben y se van; la del hero queda chica en una esquina, girando despacio
       const t4 = seg();
-      ft(t4, rowS, { out: 0, hk: 1 }, { out: 1, hk: 0 }, 0, .6, "power1.inOut");
+      ft(t4, rowS, { out: 0, hk: 1 }, { out: 1, hk: 0 }, 0, .85, "power1.inOut");
       ft(t4, hero.st, CN, CORNER, 0, .6, "power2.inOut");
       ft(t4, spin, { k: 0 }, { k: 1 }, .5, .2);
       ft(t4, cam, { x: 0, y: 0, z: camZ }, { x: 0, y: 0, z: 14 }, 0, .6);
@@ -1171,19 +1205,19 @@ footer strong{color:#fff}
 
       // 5. Final: la lata va al centro sobre el podio, se destapa con un chorro de burbujas y las demás giran en anillo
       const t5 = seg();
-      ft(t5, hero.st, CORNER, F, .1, .36, "power2.inOut");
-      ft(t5, spin, { k: 1 }, { k: 0 }, .08, .2);
-      ft(t5, ringS, { k: 0 }, { k: 1 }, .18, .32);
-      ft(t5, ringS, { a: 0 }, { a: 1.8 }, .18, .82);
-      ft(t5, pod, { o: 0 }, { o: 1 }, .3, .15);
-      ft(t5, bg, { glow: 0, smoke: 0, dark: 1 }, { glow: .55, smoke: 0, dark: .6 }, .2, .4);
-      ft(t5, tabS, { k: 0 }, { k: 1 }, .48, .08, "power2.out");
-      ft(t5, jet, { k: 0 }, { k: 1 }, .5, .04);
-      ft(t5, jet, { k: 1 }, { k: 0 }, .56, .16);
-      ft(t5, hero.st, F, { ...F, ry: F.ry + TAU }, .58, .42);
+      ft(t5, hero.st, CORNER, F, .05, .33, "power2.inOut");
+      ft(t5, spin, { k: 1 }, { k: 0 }, .04, .18);
+      ft(t5, ringS, { k: 0 }, { k: 1 }, .1, .3);
+      ft(t5, ringS, { a: 0 }, { a: 1.8 }, .1, .9);
+      ft(t5, pod, { o: 0 }, { o: 1 }, .2, .15);
+      ft(t5, bg, { glow: 0, smoke: 0, dark: 1 }, { glow: .55, smoke: 0, dark: .6 }, .08, .35);
+      ft(t5, tabS, { k: 0 }, { k: 1 }, .4, .08, "power2.out");
+      ft(t5, jet, { k: 0 }, { k: 1 }, .42, .04);
+      ft(t5, jet, { k: 1 }, { k: 0 }, .48, .16);
+      ft(t5, hero.st, F, { ...F, ry: F.ry + TAU }, .52, .48);
 
       masterOf("gl", [[t1, span(".s-features", "top top")], [t2, span(".s-slogan")], [t3, span(".s-line")], [t4, span(".s-faq", "top bottom", .2)], [t5, span(".s-final")]], 1, [canvas, ".bg"]);
-      return () => { peek = () => {}; unpeek = () => {}; };
+      return () => {};
     });
   }
 })();
